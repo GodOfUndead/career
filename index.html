@@ -59,8 +59,8 @@
     }
 
     body.hide-cursor,
-    body.hide-cursor * {
-      cursor: none !important;
+    body.hide-cursor .dialog-btn {
+      cursor: none;
     }
 
     .stage {
@@ -84,14 +84,15 @@
       padding: 15vh calc(8 * var(--u));
       transform: scale(1) translate3d(0, 0, 0);
       transform-origin: center center;
-      will-change: transform;
     }
 
     .column.zoom-transition {
+      will-change: transform;
       transition: transform 900ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
     }
 
     .column.zoom-reset {
+      will-change: transform;
       transition: transform 220ms ease-out;
     }
 
@@ -100,15 +101,16 @@
     }
 
     .column.shake {
+      will-change: transform;
       animation: dangerShake 200ms linear 1;
     }
 
     @keyframes dangerShake {
       0% { transform: translate3d(0, 0, 0); }
-      20% { transform: translate3d(calc(-2.4 * var(--u)), calc(0.5 * var(--u)), 0); }
-      40% { transform: translate3d(calc(2.4 * var(--u)), calc(-0.5 * var(--u)), 0); }
-      60% { transform: translate3d(calc(-1.8 * var(--u)), calc(0.3 * var(--u)), 0); }
-      80% { transform: translate3d(calc(1.4 * var(--u)), calc(-0.2 * var(--u)), 0); }
+      20% { transform: translate3d(-2.4%, 0.28%, 0); }
+      40% { transform: translate3d(2.4%, -0.28%, 0); }
+      60% { transform: translate3d(-1.8%, 0.17%, 0); }
+      80% { transform: translate3d(1.4%, -0.11%, 0); }
       100% { transform: translate3d(0, 0, 0); }
     }
 
@@ -196,6 +198,7 @@
 
     /* Reserved slot below input so chip/tick never shift layout */
     .feedback-slot {
+      position: relative;
       width: 100%;
       min-height: calc(15 * var(--u));
       padding-top: calc(4.2 * var(--u));
@@ -205,6 +208,9 @@
 
     /* Autocorrect suggestion chip (square-ish, not a pill) */
     .suggestion-chip {
+      position: absolute;
+      top: calc(4.2 * var(--u));
+      left: 0;
       display: inline-flex;
       align-items: center;
       padding: calc(1.4 * var(--u)) calc(3.2 * var(--u));
@@ -215,29 +221,36 @@
       font-size: calc(3.8 * var(--u));
       font-weight: 500;
       line-height: 1.2;
+      visibility: hidden;
       opacity: 0;
-      transform: translate3d(0, calc(1 * var(--u)), 0);
+      transform: translate3d(0, 0.26em, 0);
       pointer-events: none;
       transition: opacity 150ms ease-out, transform 150ms ease-out;
     }
 
     .suggestion-chip.visible {
+      visibility: visible;
       opacity: 1;
       transform: translate3d(0, 0, 0);
     }
 
     /* Success green tick + message */
     .success-row {
+      position: absolute;
+      top: calc(4.2 * var(--u));
+      left: 0;
       display: flex;
       align-items: flex-start;
       gap: calc(2.8 * var(--u));
+      visibility: hidden;
       opacity: 0;
-      transform: translate3d(0, calc(1 * var(--u)), 0);
+      transform: translate3d(0, 0.24em, 0);
       pointer-events: none;
       transition: opacity 180ms ease-out, transform 180ms ease-out;
     }
 
     .success-row.visible {
+      visibility: visible;
       opacity: 1;
       transform: translate3d(0, 0, 0);
     }
@@ -414,6 +427,11 @@
     .terminal-line {
       white-space: pre;
       display: block;
+      visibility: hidden;
+    }
+
+    .terminal-line.shown {
+      visibility: visible;
     }
 
     .block-cursor {
@@ -432,7 +450,7 @@
 </head>
 <body>
   <main class="stage">
-    <section class="column" id="column" aria-live="polite">
+    <section class="column" id="column">
       <div class="safe-zone">
         <!-- Form Screens (Steps 1–6) -->
         <div class="form-view" id="formView">
@@ -443,9 +461,9 @@
           </div>
 
           <div class="feedback-slot">
-            <div class="suggestion-chip hidden" id="suggestionChip">engineer</div>
+            <div class="suggestion-chip" id="suggestionChip">engineer</div>
 
-            <div class="success-row hidden" id="successRow">
+            <div class="success-row" id="successRow">
               <svg class="tick-svg" viewBox="0 0 24 24" aria-hidden="true">
                 <path class="tick-path" d="M4.5 12.5L9.8 17.8L19.5 6.8" />
               </svg>
@@ -461,7 +479,16 @@
 
           <div class="terminal">
             <div class="terminal-bar">career_check.exe</div>
-            <div class="terminal-body" id="terminalBody"></div>
+            <div class="terminal-body" id="terminalBody">
+              <div class="terminal-line">&gt; answer: content creator</div>
+              <div class="terminal-line">WARNING: path not approved</div>
+              <div class="terminal-line">family approval ........ 0%</div>
+              <div class="terminal-line">backup plan ............ not found</div>
+              <div class="terminal-line">subscribers ............ 0</div>
+              <div class="terminal-line">monthly income ......... &#8377;0</div>
+              <div class="terminal-line">time given ............. 60 days</div>
+              <div class="terminal-line"><span class="block-cursor"></span></div>
+            </div>
           </div>
         </div>
       </div>
@@ -502,22 +529,21 @@
       var btnAlsoOk = document.getElementById("btnAlsoOk");
       var countdownText = document.getElementById("countdownText");
       var terminalBody = document.getElementById("terminalBody");
+      var terminalLines = terminalBody.children;
+      var typedNode = document.createTextNode("");
+      typedText.textContent = "";
+      typedText.appendChild(typedNode);
+      var countdownNode = document.createTextNode("60 days 00:00:00");
+      countdownText.textContent = "";
+      countdownText.appendChild(countdownNode);
 
       /* ---------------------------------------------------------------
          Scripted Content
          --------------------------------------------------------------- */
-      var TERMINAL_LINES = [
-        "> answer: content creator",
-        "WARNING: path not approved",
-        "family approval ........ 0%",
-        "backup plan ............ not found",
-        "subscribers ............ 0",
-        "monthly income ......... \u20B90",
-        "time given ............. 60 days"
-      ];
-
       var INITIAL_SECONDS = 60 * 24 * 60 * 60; // 60 days 00:00:00
       var ENTER_LOCK_MS = 800;
+      var STEP3_HTML = 'No, what do <span class="hl-yellow">YOU</span> want to be?';
+      var STEP1_TEXT = "What do you want to be when you grow up?";
 
       /* ---------------------------------------------------------------
          Runtime State
@@ -528,39 +554,37 @@
       var typedIndex = 0;
       var enterBlockedUntil = 0;
       var remainingSeconds = INITIAL_SECONDS;
-      var timers = [];
-      var intervals = [];
+      var timers = new Set();
+      var intervals = new Set();
       var caretPauseTimer = null;
       var cursorHideTimer = null;
+      var lastMouseMoveTime = 0;
+      var isCursorHidden = false;
+      var currentQuestionMode = "";
 
       /* ---------------------------------------------------------------
-         Timers & Scheduling Helpers
+         Timers & Scheduling Helpers (O(1) Set tracking)
          --------------------------------------------------------------- */
       function scheduleTimeout(fn, delay) {
         var id = window.setTimeout(function () {
-          timers = timers.filter(function (t) { return t !== id; });
+          timers.delete(id);
           fn();
         }, delay);
-        timers.push(id);
+        timers.add(id);
         return id;
       }
 
       function scheduleInterval(fn, delay) {
         var id = window.setInterval(fn, delay);
-        intervals.push(id);
+        intervals.add(id);
         return id;
       }
 
       function clearAllTimers() {
-        var i;
-        for (i = 0; i < timers.length; i++) {
-          window.clearTimeout(timers[i]);
-        }
-        timers = [];
-        for (i = 0; i < intervals.length; i++) {
-          window.clearInterval(intervals[i]);
-        }
-        intervals = [];
+        timers.forEach(function (id) { window.clearTimeout(id); });
+        timers.clear();
+        intervals.forEach(function (id) { window.clearInterval(id); });
+        intervals.clear();
         if (caretPauseTimer !== null) {
           window.clearTimeout(caretPauseTimer);
           caretPauseTimer = null;
@@ -568,35 +592,243 @@
       }
 
       /* ---------------------------------------------------------------
-         Mouse Cursor Auto-Hide (2 seconds idle)
+         Mouse Cursor Auto-Hide (throttled, zero per-move DOM thrash)
          --------------------------------------------------------------- */
-      function resetCursorTimer() {
-        body.classList.remove("hide-cursor");
+      function scheduleCursorCheck(delay) {
         if (cursorHideTimer !== null) {
           window.clearTimeout(cursorHideTimer);
         }
         cursorHideTimer = window.setTimeout(function () {
-          body.classList.add("hide-cursor");
-        }, 2000);
+          var elapsed = performance.now() - lastMouseMoveTime;
+          if (elapsed >= 1980) {
+            cursorHideTimer = null;
+            if (!isCursorHidden) {
+              isCursorHidden = true;
+              body.classList.add("hide-cursor");
+            }
+          } else {
+            scheduleCursorCheck(2000 - elapsed);
+          }
+        }, delay);
       }
 
-      window.addEventListener("mousemove", resetCursorTimer, { passive: true });
-      window.addEventListener("mousedown", resetCursorTimer, { passive: true });
-      resetCursorTimer();
+      function onPointerActivity() {
+        lastMouseMoveTime = performance.now();
+        if (isCursorHidden) {
+          isCursorHidden = false;
+          body.classList.remove("hide-cursor");
+        }
+        if (cursorHideTimer === null) {
+          scheduleCursorCheck(2000);
+        }
+      }
+
+      window.addEventListener("mousemove", onPointerActivity, { passive: true });
+      window.addEventListener("mousedown", onPointerActivity, { passive: true });
+      lastMouseMoveTime = performance.now();
+      scheduleCursorCheck(2000);
 
       /* ---------------------------------------------------------------
-         Web Audio Synthesizer (offline, no external files)
+         Web Audio Synthesizer (pre-rendered buffers, 1 node per sound)
+         Identical synthesized audio with zero per-keystroke DSP churn
          --------------------------------------------------------------- */
       var audioCtx = null;
-      var noiseBuffer = null;
-      var activeNodes = [];
+      var activeNodes = new Set();
+      var clickBuffers = null;
+      var successBuffer = null;
+      var popBuffers = null;
+      var errorBuffer = null;
+      var beepBuffer = null;
+      var lastClickIdx = -1;
+
+      function createClickBuffer(ctx) {
+        var sr = ctx.sampleRate;
+        var len = Math.ceil(sr * 0.032);
+        var buf = ctx.createBuffer(1, len, sr);
+        var out = buf.getChannelData(0);
+
+        // RBJ bandpass coefficients matching BiquadFilterNode (Q = 2.6)
+        var f0 = 2200 + (Math.random() - 0.5) * 420;
+        var q = 2.6;
+        var w0 = 2 * Math.PI * f0 / sr;
+        var alpha = Math.sin(w0) / (2 * q);
+        var a0 = 1 + alpha;
+        var b0 = alpha / a0;
+        var b2 = -alpha / a0;
+        var a1 = (-2 * Math.cos(w0)) / a0;
+        var a2 = (1 - alpha) / a0;
+
+        var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        var noisePeak = 0.075 + Math.random() * 0.035;
+        var baseFreq = 185 + (Math.random() - 0.5) * 32;
+        var endFreq = 92;
+        var triPhase = 0;
+        var noiseStop = Math.ceil(sr * 0.024);
+        var oscStop = Math.ceil(sr * 0.03);
+        var kNoiseDecay = Math.log(0.0001 / noisePeak) / 0.016;
+        var kOscDecay = Math.log(0.0001 / 0.055) / 0.024;
+        var kFreq = Math.log(endFreq / baseFreq) / 0.022;
+
+        for (var i = 0; i < len; i++) {
+          var t = i / sr;
+          var sample = 0;
+
+          if (i < noiseStop) {
+            var x0 = Math.random() * 2 - 1;
+            var y0 = b0 * x0 + b2 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+            var ng = t < 0.002 ? noisePeak * (t / 0.002) : (t < 0.018 ? noisePeak * Math.exp(kNoiseDecay * (t - 0.002)) : 0);
+            sample += y0 * ng;
+          }
+
+          if (i < oscStop) {
+            var f = t < 0.022 ? baseFreq * Math.exp(kFreq * t) : endFreq;
+            triPhase += f / sr;
+            if (triPhase >= 1) triPhase -= 1;
+            var tri = triPhase < 0.5 ? (4 * triPhase - 1) : (3 - 4 * triPhase);
+            var og = t < 0.002 ? 0.055 * (t / 0.002) : (t < 0.026 ? 0.055 * Math.exp(kOscDecay * (t - 0.002)) : 0);
+            sample += tri * og;
+          }
+
+          out[i] = sample;
+        }
+        return buf;
+      }
+
+      function createSuccessBuffer(ctx) {
+        var sr = ctx.sampleRate;
+        var totalDur = 0.6;
+        var len = Math.ceil(sr * totalDur);
+        var buf = ctx.createBuffer(1, len, sr);
+        var out = buf.getChannelData(0);
+        var notes = [
+          { freq: 783.99, offset: 0, dur: 0.34, gain: 0.14 },     // G5
+          { freq: 1046.50, offset: 0.095, dur: 0.48, gain: 0.15 } // C6
+        ];
+
+        for (var k = 0; k < notes.length; k++) {
+          var n = notes[k];
+          var start = Math.floor(n.offset * sr);
+          var end = Math.min(len, Math.ceil((n.offset + n.dur) * sr));
+          var kDecay = Math.log(0.0001 / n.gain) / (n.dur - 0.008);
+          var twoPiF = 2 * Math.PI * n.freq;
+          for (var i = start; i < end; i++) {
+            var dt = (i - start) / sr;
+            var env = dt < 0.008 ? n.gain * (dt / 0.008) : n.gain * Math.exp(kDecay * (dt - 0.008));
+            out[i] += Math.sin(twoPiF * dt) * env;
+          }
+        }
+        return buf;
+      }
+
+      function createPopBuffer(ctx, startFreq, endFreq, peak) {
+        var sr = ctx.sampleRate;
+        var len = Math.ceil(sr * 0.095);
+        var buf = ctx.createBuffer(1, len, sr);
+        var out = buf.getChannelData(0);
+        var kFreq = Math.log(endFreq / startFreq) / 0.055;
+        var kDecay = Math.log(0.0001 / peak) / 0.08;
+        var phase = 0;
+
+        for (var i = 0; i < len; i++) {
+          var t = i / sr;
+          var f = t < 0.055 ? startFreq * Math.exp(kFreq * t) : endFreq;
+          phase += (2 * Math.PI * f) / sr;
+          var env = t < 0.005 ? peak * (t / 0.005) : (t < 0.085 ? peak * Math.exp(kDecay * (t - 0.005)) : 0);
+          out[i] = Math.sin(phase) * env;
+        }
+        return buf;
+      }
+
+      function createErrorBuffer(ctx) {
+        var sr = ctx.sampleRate;
+        var len = Math.ceil(sr * 0.27);
+        var buf = ctx.createBuffer(1, len, sr);
+        var out = buf.getChannelData(0);
+
+        // One-pole/biquad lowpass at 460 Hz (Q = 0.7071) matching Web Audio default
+        var f0 = 460;
+        var w0 = 2 * Math.PI * f0 / sr;
+        var cosW = Math.cos(w0);
+        var alpha = Math.sin(w0) / (2 * Math.SQRT1_2);
+        var a0 = 1 + alpha;
+        var b0 = ((1 - cosW) / 2) / a0;
+        var b1 = (1 - cosW) / a0;
+        var b2 = b0;
+        var a1 = (-2 * cosW) / a0;
+        var a2 = (1 - alpha) / a0;
+        var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        var p1 = 0, p2 = 0;
+        var d1 = 146 / sr, d2 = 149.5 / sr;
+        var kDecay = Math.log(0.0001 / 0.18) / 0.05;
+
+        for (var i = 0; i < len; i++) {
+          var t = i / sr;
+          p1 += d1; if (p1 >= 1) p1 -= 1;
+          p2 += d2; if (p2 >= 1) p2 -= 1;
+          var x0 = (2 * p1 - 1) + (2 * p2 - 1);
+          var y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+          var env = t < 0.01 ? 0.18 * (t / 0.01) : (t < 0.21 ? 0.18 : (t < 0.26 ? 0.18 * Math.exp(kDecay * (t - 0.21)) : 0));
+          out[i] = y0 * env;
+        }
+        return buf;
+      }
+
+      function createBeepBuffer(ctx) {
+        var sr = ctx.sampleRate;
+        var len = Math.ceil(sr * 0.3);
+        var buf = ctx.createBuffer(1, len, sr);
+        var out = buf.getChannelData(0);
+        var twoPi1 = 2 * Math.PI * 215;
+        var triPhase = 0;
+        var dTri = 430 / sr;
+        var kDecay = Math.log(0.0001 / 0.2) / 0.14;
+
+        for (var i = 0; i < len; i++) {
+          var t = i / sr;
+          triPhase += dTri;
+          if (triPhase >= 1) triPhase -= 1;
+          var tri = triPhase < 0.5 ? (4 * triPhase - 1) : (3 - 4 * triPhase);
+          var env = t < 0.012 ? 0.2 * (t / 0.012) : (t < 0.14 ? 0.2 : (t < 0.28 ? 0.2 * Math.exp(kDecay * (t - 0.14)) : 0));
+          out[i] = (Math.sin(twoPi1 * t) + tri * 0.22) * env;
+        }
+        return buf;
+      }
+
+      function buildRemainingBuffers(ctx) {
+        if (!ctx) return;
+        if (!clickBuffers) clickBuffers = [];
+        while (clickBuffers.length < 10) {
+          clickBuffers.push(createClickBuffer(ctx));
+        }
+        if (!successBuffer) successBuffer = createSuccessBuffer(ctx);
+        if (!popBuffers) {
+          popBuffers = [
+            createPopBuffer(ctx, 240, 540, 0.16),
+            createPopBuffer(ctx, 290, 660, 0.28),
+            createPopBuffer(ctx, 340, 820, 0.44)
+          ];
+        }
+        if (!errorBuffer) errorBuffer = createErrorBuffer(ctx);
+        if (!beepBuffer) beepBuffer = createBeepBuffer(ctx);
+      }
+
+      var warmupQueued = false;
 
       function ensureAudio() {
         if (!audioCtx) {
           var Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) return null;
           audioCtx = new Ctx();
-          buildNoiseBuffer();
+          // Build only 1–2 click buffers synchronously so keystroke #1 is instant
+          clickBuffers = [createClickBuffer(audioCtx)];
+          if (!warmupQueued) {
+            warmupQueued = true;
+            window.setTimeout(function () {
+              buildRemainingBuffers(audioCtx);
+            }, 0);
+          }
         }
         if (audioCtx.state === "suspended") {
           audioCtx.resume().catch(function () {});
@@ -604,217 +836,94 @@
         return audioCtx;
       }
 
-      function buildNoiseBuffer() {
-        if (!audioCtx) return;
-        var length = Math.floor(audioCtx.sampleRate * 0.04);
-        var buf = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
-        var data = buf.getChannelData(0);
-        for (var i = 0; i < length; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        noiseBuffer = buf;
-      }
-
-      function trackNode(node) {
-        activeNodes.push(node);
-        if (typeof node.onended !== "undefined") {
-          var prev = node.onended;
-          node.onended = function () {
-            activeNodes = activeNodes.filter(function (n) { return n !== node; });
-            if (prev) prev();
-          };
-        }
+      function playBuffer(buf) {
+        var ctx = ensureAudio();
+        if (!ctx || !buf) return;
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        activeNodes.add(src);
+        src.onended = function () {
+          activeNodes.delete(src);
+          src.disconnect();
+        };
+        src.start();
       }
 
       function stopAllSounds() {
-        var list = activeNodes.slice();
-        activeNodes = [];
-        for (var i = 0; i < list.length; i++) {
-          try { list[i].stop(); } catch (_) {}
-          try { list[i].disconnect(); } catch (_) {}
-        }
+        activeNodes.forEach(function (src) {
+          try { src.stop(); } catch (_) {}
+          try { src.disconnect(); } catch (_) {}
+        });
+        activeNodes.clear();
       }
 
       // 1. Soft, slightly varied mechanical click for each character
       function playKeyClick() {
         var ctx = ensureAudio();
-        if (!ctx || !noiseBuffer) return;
-        var now = ctx.currentTime;
-        var pitchJitter = (Math.random() - 0.5) * 420;
-        var gainJitter = 0.075 + Math.random() * 0.035;
-
-        // Crisp switch transient (filtered noise burst)
-        var noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
-        var filter = ctx.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.setValueAtTime(2200 + pitchJitter, now);
-        filter.Q.setValueAtTime(2.6, now);
-
-        var nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.0001, now);
-        nGain.gain.linearRampToValueAtTime(gainJitter, now + 0.002);
-        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-
-        noise.connect(filter);
-        filter.connect(nGain);
-        nGain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + 0.024);
-        trackNode(noise);
-
-        // Subtle keycap thock body
-        var osc = ctx.createOscillator();
-        osc.type = "triangle";
-        var baseFreq = 185 + (Math.random() - 0.5) * 32;
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(92, now + 0.022);
-
-        var oGain = ctx.createGain();
-        oGain.gain.setValueAtTime(0.0001, now);
-        oGain.gain.linearRampToValueAtTime(0.055, now + 0.002);
-        oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
-
-        osc.connect(oGain);
-        oGain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.03);
-        trackNode(osc);
+        if (!ctx || !clickBuffers || clickBuffers.length === 0) return;
+        var idx = Math.floor(Math.random() * clickBuffers.length);
+        if (clickBuffers.length > 1 && idx === lastClickIdx) {
+          idx = (idx + 1) % clickBuffers.length;
+        }
+        lastClickIdx = idx;
+        playBuffer(clickBuffers[idx]);
       }
 
       // 2. Clean two-note ding for the green tick
       function playSuccessDing() {
         var ctx = ensureAudio();
         if (!ctx) return;
-        var now = ctx.currentTime;
-        var notes = [
-          { freq: 783.99, offset: 0, dur: 0.34, gain: 0.14 },     // G5
-          { freq: 1046.50, offset: 0.095, dur: 0.48, gain: 0.15 } // C6
-        ];
-
-        for (var i = 0; i < notes.length; i++) {
-          var n = notes[i];
-          var osc = ctx.createOscillator();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(n.freq, now + n.offset);
-
-          var g = ctx.createGain();
-          g.gain.setValueAtTime(0.0001, now + n.offset);
-          g.gain.linearRampToValueAtTime(n.gain, now + n.offset + 0.008);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + n.offset + n.dur);
-
-          osc.connect(g);
-          g.connect(ctx.destination);
-          osc.start(now + n.offset);
-          osc.stop(now + n.offset + n.dur + 0.02);
-          trackNode(osc);
-        }
+        if (!successBuffer) successBuffer = createSuccessBuffer(ctx);
+        playBuffer(successBuffer);
       }
 
       // 3. Short pop for each autocorrect, louder each time (level 1, 2, 3)
       function playAutocorrectPop(level) {
         var ctx = ensureAudio();
         if (!ctx) return;
-        var now = ctx.currentTime;
-        var peaks = [0.16, 0.28, 0.44];
-        var starts = [240, 290, 340];
-        var ends = [540, 660, 820];
+        if (!popBuffers) {
+          popBuffers = [
+            createPopBuffer(ctx, 240, 540, 0.16),
+            createPopBuffer(ctx, 290, 660, 0.28),
+            createPopBuffer(ctx, 340, 820, 0.44)
+          ];
+        }
         var idx = Math.max(0, Math.min(2, level - 1));
-
-        var osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(starts[idx], now);
-        osc.frequency.exponentialRampToValueAtTime(ends[idx], now + 0.055);
-
-        var g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(peaks[idx], now + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.095);
-        trackNode(osc);
+        playBuffer(popBuffers[idx]);
       }
 
       // 4. Low flat buzz for the error dialog
       function playErrorBuzz() {
         var ctx = ensureAudio();
         if (!ctx) return;
-        var now = ctx.currentTime;
-        var freqs = [146, 149.5];
-
-        var filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(460, now);
-
-        var g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.18, now + 0.01);
-        g.gain.setValueAtTime(0.18, now + 0.21);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-
-        filter.connect(g);
-        g.connect(ctx.destination);
-
-        for (var i = 0; i < freqs.length; i++) {
-          var osc = ctx.createOscillator();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(freqs[i], now);
-          osc.connect(filter);
-          osc.start(now);
-          osc.stop(now + 0.27);
-          trackNode(osc);
-        }
+        if (!errorBuffer) errorBuffer = createErrorBuffer(ctx);
+        playBuffer(errorBuffer);
       }
 
       // 5. Slow low warning beep, once per second on danger screen
       function playWarningBeep() {
         var ctx = ensureAudio();
         if (!ctx) return;
-        var now = ctx.currentTime;
-
-        var g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.2, now + 0.012);
-        g.gain.setValueAtTime(0.2, now + 0.14);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-        g.connect(ctx.destination);
-
-        var osc1 = ctx.createOscillator();
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(215, now);
-        osc1.connect(g);
-        osc1.start(now);
-        osc1.stop(now + 0.3);
-        trackNode(osc1);
-
-        var osc2 = ctx.createOscillator();
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(430, now);
-        var g2 = ctx.createGain();
-        g2.gain.setValueAtTime(0.22, now);
-        osc2.connect(g2);
-        g2.connect(g);
-        osc2.start(now);
-        osc2.stop(now + 0.3);
-        trackNode(osc2);
+        if (!beepBuffer) beepBuffer = createBeepBuffer(ctx);
+        playBuffer(beepBuffer);
       }
 
       /* ---------------------------------------------------------------
          Rendering Helpers
          --------------------------------------------------------------- */
       function setQuestion(mode) {
+        if (mode === currentQuestionMode) return;
+        currentQuestionMode = mode;
         if (mode === "step1") {
-          questionText.textContent = "What do you want to be when you grow up?";
+          questionText.textContent = STEP1_TEXT;
         } else {
-          questionText.innerHTML = 'No, what do <span class="hl-yellow">YOU</span> want to be?';
+          questionText.innerHTML = STEP3_HTML;
         }
       }
 
       function renderInputText() {
-        typedText.textContent = prefix + target.slice(0, typedIndex);
+        typedNode.data = prefix + target.slice(0, typedIndex);
       }
 
       function showCaret() {
@@ -826,15 +935,19 @@
         caret.classList.remove("solid");
       }
 
+      function clearCaretSolid() {
+        caret.classList.remove("solid");
+        caretPauseTimer = null;
+      }
+
       function pulseCaretSolid() {
-        caret.classList.add("solid");
+        if (!caret.classList.contains("solid")) {
+          caret.classList.add("solid");
+        }
         if (caretPauseTimer !== null) {
           window.clearTimeout(caretPauseTimer);
         }
-        caretPauseTimer = window.setTimeout(function () {
-          caret.classList.remove("solid");
-          caretPauseTimer = null;
-        }, 480);
+        caretPauseTimer = window.setTimeout(clearCaretSolid, 480);
       }
 
       function setColumnZoom(scale, transitionClass) {
@@ -847,24 +960,29 @@
 
       function hideSuggestionChip() {
         suggestionChip.classList.remove("visible");
-        suggestionChip.classList.add("hidden");
       }
 
       function showSuggestionChip() {
-        suggestionChip.classList.remove("hidden");
-        void suggestionChip.offsetWidth; // trigger reflow for clean transition
         suggestionChip.classList.add("visible");
       }
 
       function hideSuccessRow() {
         successRow.classList.remove("visible", "draw");
-        successRow.classList.add("hidden");
       }
 
       function showSuccessRow() {
-        successRow.classList.remove("hidden", "visible", "draw");
-        void successRow.offsetWidth; // reset stroke-dashoffset for clean draw on every take
-        successRow.classList.add("visible", "draw");
+        successRow.classList.remove("visible", "draw");
+        window.requestAnimationFrame(function () {
+          if (phase === "step2_success") {
+            successRow.classList.add("visible", "draw");
+          }
+        });
+      }
+
+      function resetTerminalLines() {
+        for (var i = 0; i < terminalLines.length; i++) {
+          terminalLines[i].classList.remove("shown");
+        }
       }
 
       function pad2(num) {
@@ -872,7 +990,7 @@
       }
 
       function formatCountdown(totalSec) {
-        var safe = Math.max(0, totalSec);
+        var safe = totalSec > 0 ? totalSec : 0;
         var days = Math.floor(safe / 86400);
         var rem = safe % 86400;
         var hours = Math.floor(rem / 3600);
@@ -902,9 +1020,9 @@
         hideSuccessRow();
         inputWrap.classList.remove("success");
         inputWrap.classList.add("active");
-        terminalBody.innerHTML = "";
+        resetTerminalLines();
         remainingSeconds = INITIAL_SECONDS;
-        countdownText.textContent = formatCountdown(remainingSeconds);
+        countdownNode.data = formatCountdown(remainingSeconds);
 
         setQuestion("step1");
         phase = "step1_typing";
@@ -1029,6 +1147,14 @@
         enterBlockedUntil = performance.now() + ENTER_LOCK_MS;
       }
 
+      function revealTerminalLine(index) {
+        scheduleTimeout(function () {
+          if (phase === "step7_danger" && terminalLines[index]) {
+            terminalLines[index].classList.add("shown");
+          }
+        }, 220 * (index + 1));
+      }
+
       function triggerStep7Danger() {
         phase = "step7_silence";
         hideCaret();
@@ -1038,46 +1164,34 @@
         scheduleTimeout(function () {
           phase = "step7_danger";
           setColumnZoom(1, "");
+          resetTerminalLines();
           body.classList.add("danger-mode");
           formView.classList.add("hidden");
           dangerView.classList.add("active");
 
           // Single 200ms shake
           column.classList.remove("shake");
-          void column.offsetWidth;
-          column.classList.add("shake");
+          window.requestAnimationFrame(function () {
+            if (phase === "step7_danger") {
+              column.classList.add("shake");
+            }
+          });
 
           // Live countdown starting at 60 days 00:00:00
           remainingSeconds = INITIAL_SECONDS;
-          countdownText.textContent = formatCountdown(remainingSeconds);
+          countdownNode.data = formatCountdown(remainingSeconds);
           playWarningBeep();
 
           scheduleInterval(function () {
-            remainingSeconds = Math.max(0, remainingSeconds - 1);
-            countdownText.textContent = formatCountdown(remainingSeconds);
+            remainingSeconds = remainingSeconds > 0 ? remainingSeconds - 1 : 0;
+            countdownNode.data = formatCountdown(remainingSeconds);
             playWarningBeep();
           }, 1000);
 
-          // Print terminal lines one at a time, 220ms apart
-          terminalBody.innerHTML = "";
-          TERMINAL_LINES.forEach(function (line, idx) {
-            scheduleTimeout(function () {
-              var div = document.createElement("div");
-              div.className = "terminal-line";
-              div.textContent = line;
-              terminalBody.appendChild(div);
-            }, 220 * (idx + 1));
-          });
-
-          // End with a blinking block cursor
-          scheduleTimeout(function () {
-            var cursorLine = document.createElement("div");
-            cursorLine.className = "terminal-line";
-            var block = document.createElement("span");
-            block.className = "block-cursor";
-            cursorLine.appendChild(block);
-            terminalBody.appendChild(cursorLine);
-          }, 220 * (TERMINAL_LINES.length + 1));
+          // Reveal pre-rendered terminal lines one at a time, 220ms apart
+          for (var i = 0; i < terminalLines.length; i++) {
+            revealTerminalLine(i);
+          }
         }, 400);
       }
 
