@@ -1,0 +1,6 @@
+{
+  "name": "Career Form",
+  "description": "A scripted, offline-ready vertical career form built as a single self-contained HTML file with synthesized Web Audio sound effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

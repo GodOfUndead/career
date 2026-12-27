@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career Form</title>
+  <meta name="description" content="A scripted, offline-ready vertical career form built as a single self-contained HTML file with synthesized Web Audio sound effects." />
+  <meta property="og:title" content="Career Form" />
+  <meta property="og:description" content="A scripted, offline-ready vertical career form built as a single self-contained HTML file with synthesized Web Audio sound effects." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root {
+      /* 1u = exactly 1% of the centred 9:16 column width (min(100vw, 56.25vh)) */
+      --u: min(1vw, 0.5625vh);
+
+      --bg-form: #111318;
+      --bg-danger: #1a0708;
+      --bg-dialog: #1a1d24;
+      --bg-chip: #1c2029;
+      --bg-terminal: #000000;
+      --bg-terminal-bar: #781614;
+
+      --text-primary: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.72);
+      --border-subtle: rgba(255, 255, 255, 0.2);
+      --border-input: rgba(255, 255, 255, 0.34);
+
+      --yellow: #ffd24a;
+      --green: #6ee7a0;
+      --red: #e5483f;
+
+      --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: Consolas, "Courier New", monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-form);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    body.danger-mode {
+      background-color: var(--bg-danger);
+    }
+
+    body.hide-cursor,
+    body.hide-cursor * {
+      cursor: none !important;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Centred 9:16 column */
+    .column {
+      position: relative;
+      width: min(100vw, 56.25vh);
+      height: 100vh;
+      background-color: var(--bg-form);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 15vh calc(8 * var(--u));
+      transform: scale(1) translate3d(0, 0, 0);
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .column.zoom-transition {
+      transition: transform 900ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .column.zoom-reset {
+      transition: transform 220ms ease-out;
+    }
+
+    body.danger-mode .column {
+      background-color: var(--bg-danger);
+    }
+
+    .column.shake {
+      animation: dangerShake 200ms linear 1;
+    }
+
+    @keyframes dangerShake {
+      0% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(calc(-2.4 * var(--u)), calc(0.5 * var(--u)), 0); }
+      40% { transform: translate3d(calc(2.4 * var(--u)), calc(-0.5 * var(--u)), 0); }
+      60% { transform: translate3d(calc(-1.8 * var(--u)), calc(0.3 * var(--u)), 0); }
+      80% { transform: translate3d(calc(1.4 * var(--u)), calc(-0.2 * var(--u)), 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* Safe middle-70% vertical wrapper */
+    .safe-zone {
+      width: 100%;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: left;
+    }
+
+    /* FORM VIEW */
+    .form-view {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .question {
+      width: 100%;
+      font-size: calc(7.6 * var(--u));
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: calc(9.5 * var(--u));
+    }
+
+    .question .hl-yellow {
+      color: var(--yellow);
+    }
+
+    .input-wrap {
+      width: 100%;
+      border-bottom: calc(0.45 * var(--u)) solid var(--border-input);
+      padding-bottom: calc(2.4 * var(--u));
+      min-height: calc(11.2 * var(--u));
+      transition: border-color 180ms ease-out;
+    }
+
+    .input-wrap.active {
+      border-bottom-color: var(--text-primary);
+    }
+
+    .input-wrap.success {
+      border-bottom-color: var(--green);
+    }
+
+    .input-line {
+      font-size: calc(6.2 * var(--u));
+      font-weight: 400;
+      line-height: 1.32;
+      color: var(--text-primary);
+      word-break: normal;
+      overflow-wrap: break-word;
+      min-height: calc(8.2 * var(--u));
+    }
+
+    .caret {
+      display: inline-block;
+      width: calc(0.48 * var(--u));
+      height: calc(6.9 * var(--u));
+      background-color: var(--text-primary);
+      vertical-align: -0.14em;
+      margin-left: calc(0.35 * var(--u));
+      animation: caretBlink 1.04s steps(1, end) infinite;
+    }
+
+    .caret.solid {
+      animation: none;
+      opacity: 1;
+    }
+
+    .caret.hidden {
+      display: none;
+    }
+
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Reserved slot below input so chip/tick never shift layout */
+    .feedback-slot {
+      width: 100%;
+      min-height: calc(15 * var(--u));
+      padding-top: calc(4.2 * var(--u));
+      display: flex;
+      align-items: flex-start;
+    }
+
+    /* Autocorrect suggestion chip (square-ish, not a pill) */
+    .suggestion-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: calc(1.4 * var(--u)) calc(3.2 * var(--u));
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      border-radius: calc(0.9 * var(--u));
+      color: var(--text-primary);
+      font-size: calc(3.8 * var(--u));
+      font-weight: 500;
+      line-height: 1.2;
+      opacity: 0;
+      transform: translate3d(0, calc(1 * var(--u)), 0);
+      pointer-events: none;
+      transition: opacity 150ms ease-out, transform 150ms ease-out;
+    }
+
+    .suggestion-chip.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Success green tick + message */
+    .success-row {
+      display: flex;
+      align-items: flex-start;
+      gap: calc(2.8 * var(--u));
+      opacity: 0;
+      transform: translate3d(0, calc(1 * var(--u)), 0);
+      pointer-events: none;
+      transition: opacity 180ms ease-out, transform 180ms ease-out;
+    }
+
+    .success-row.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .tick-svg {
+      flex-shrink: 0;
+      width: calc(5.2 * var(--u));
+      height: calc(5.2 * var(--u));
+      margin-top: calc(0.3 * var(--u));
+    }
+
+    .tick-path {
+      fill: none;
+      stroke: var(--green);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+    }
+
+    .success-row.draw .tick-path {
+      transition: stroke-dashoffset 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      stroke-dashoffset: 0;
+    }
+
+    .success-text {
+      font-size: calc(4.15 * var(--u));
+      font-weight: 400;
+      line-height: 1.38;
+      color: var(--green);
+    }
+
+    /* ERROR DIALOG (hard cut, no blur, no shadow, no fade) */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(0, 0, 0, 0.58);
+      z-index: 20;
+    }
+
+    .dialog-backdrop.open {
+      display: flex;
+    }
+
+    .dialog-box {
+      width: calc(84 * var(--u));
+      background-color: var(--bg-dialog);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: calc(1.4 * var(--u));
+      padding: calc(6.5 * var(--u));
+      text-align: left;
+    }
+
+    .dialog-title {
+      font-size: calc(5.2 * var(--u));
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--red);
+      margin-bottom: calc(3.2 * var(--u));
+    }
+
+    .dialog-message {
+      font-size: calc(4.5 * var(--u));
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--text-primary);
+      margin-bottom: calc(7 * var(--u));
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: calc(3 * var(--u));
+    }
+
+    .dialog-btn {
+      font-family: var(--font-sans);
+      font-size: calc(3.8 * var(--u));
+      font-weight: 500;
+      line-height: 1;
+      padding: calc(2.8 * var(--u)) calc(5.2 * var(--u));
+      border-radius: calc(0.9 * var(--u));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background-color: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+
+    .dialog-btn:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    .dialog-btn.primary {
+      background-color: var(--text-primary);
+      border-color: var(--text-primary);
+      color: var(--bg-form);
+    }
+
+    .dialog-btn.primary:hover {
+      background-color: rgba(255, 255, 255, 0.88);
+      border-color: rgba(255, 255, 255, 0.88);
+    }
+
+    /* DANGER VIEW (hard cut) */
+    .danger-view {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .danger-view.active {
+      display: flex;
+    }
+
+    .danger-heading {
+      width: 100%;
+      font-size: calc(9.2 * var(--u));
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      margin-bottom: calc(3.6 * var(--u));
+    }
+
+    .countdown {
+      font-family: var(--font-mono);
+      font-size: calc(4.4 * var(--u));
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: calc(8 * var(--u));
+    }
+
+    .terminal {
+      width: 100%;
+      background-color: var(--bg-terminal);
+      border: 1px solid var(--red);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      width: 100%;
+      background-color: var(--bg-terminal-bar);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: calc(3.2 * var(--u));
+      font-weight: 400;
+      line-height: 1.2;
+      padding: calc(2 * var(--u)) calc(3.2 * var(--u));
+      white-space: nowrap;
+    }
+
+    .terminal-body {
+      padding: calc(3.8 * var(--u)) calc(3.4 * var(--u)) calc(4.4 * var(--u));
+      font-family: var(--font-mono);
+      font-size: calc(3.3 * var(--u));
+      font-weight: 400;
+      line-height: 1.72;
+      color: var(--red);
+      min-height: calc(53.6 * var(--u));
+    }
+
+    .terminal-line {
+      white-space: pre;
+      display: block;
+    }
+
+    .block-cursor {
+      display: inline-block;
+      width: 0.58em;
+      height: 1.05em;
+      background-color: var(--red);
+      vertical-align: -0.16em;
+      animation: caretBlink 1s steps(1, end) infinite;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="column" id="column" aria-live="polite">
+      <div class="safe-zone">
+        <!-- Form Screens (Steps 1–6) -->
+        <div class="form-view" id="formView">
+          <h1 class="question" id="questionText">What do you want to be when you grow up?</h1>
+
+          <div class="input-wrap active" id="inputWrap">
+            <div class="input-line" id="inputLine"><span id="typedText"></span><span class="caret" id="caret"></span></div>
+          </div>
+
+          <div class="feedback-slot">
+            <div class="suggestion-chip hidden" id="suggestionChip">engineer</div>
+
+            <div class="success-row hidden" id="successRow">
+              <svg class="tick-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="tick-path" d="M4.5 12.5L9.8 17.8L19.5 6.8" />
+              </svg>
+              <span class="success-text">Great choice! Your relatives are happy.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Screen (Step 7) -->
+        <div class="danger-view" id="dangerView">
+          <h1 class="danger-heading">2 MONTHS LEFT</h1>
+          <div class="countdown" id="countdownText">60 days 00:00:00</div>
+
+          <div class="terminal">
+            <div class="terminal-bar">career_check.exe</div>
+            <div class="terminal-body" id="terminalBody"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error Dialog (Step 5) -->
+    <div class="dialog-backdrop" id="errorDialog" role="alertdialog" aria-modal="true" aria-labelledby="errorTitle" aria-describedby="errorMessage">
+      <div class="dialog-box">
+        <div class="dialog-title" id="errorTitle">Error</div>
+        <div class="dialog-message" id="errorMessage">This is not a real job.</div>
+        <div class="dialog-actions">
+          <button type="button" class="dialog-btn primary" id="btnOk">OK</button>
+          <button type="button" class="dialog-btn" id="btnAlsoOk">Also OK</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------------------------------------------------------------
+         DOM References
+         --------------------------------------------------------------- */
+      var body = document.body;
+      var column = document.getElementById("column");
+      var formView = document.getElementById("formView");
+      var dangerView = document.getElementById("dangerView");
+      var questionText = document.getElementById("questionText");
+      var inputWrap = document.getElementById("inputWrap");
+      var typedText = document.getElementById("typedText");
+      var caret = document.getElementById("caret");
+      var suggestionChip = document.getElementById("suggestionChip");
+      var successRow = document.getElementById("successRow");
+      var errorDialog = document.getElementById("errorDialog");
+      var btnOk = document.getElementById("btnOk");
+      var btnAlsoOk = document.getElementById("btnAlsoOk");
+      var countdownText = document.getElementById("countdownText");
+      var terminalBody = document.getElementById("terminalBody");
+
+      /* ---------------------------------------------------------------
+         Scripted Content
+         --------------------------------------------------------------- */
+      var TERMINAL_LINES = [
+        "> answer: content creator",
+        "WARNING: path not approved",
+        "family approval ........ 0%",
+        "backup plan ............ not found",
+        "subscribers ............ 0",
+        "monthly income ......... \u20B90",
+        "time given ............. 60 days"
+      ];
+
+      var INITIAL_SECONDS = 60 * 24 * 60 * 60; // 60 days 00:00:00
+      var ENTER_LOCK_MS = 800;
+
+      /* ---------------------------------------------------------------
+         Runtime State
+         --------------------------------------------------------------- */
+      var phase = "step1_typing";
+      var prefix = "";
+      var target = "engineer";
+      var typedIndex = 0;
+      var enterBlockedUntil = 0;
+      var remainingSeconds = INITIAL_SECONDS;
+      var timers = [];
+      var intervals = [];
+      var caretPauseTimer = null;
+      var cursorHideTimer = null;
+
+      /* ---------------------------------------------------------------
+         Timers & Scheduling Helpers
+         --------------------------------------------------------------- */
+      function scheduleTimeout(fn, delay) {
+        var id = window.setTimeout(function () {
+          timers = timers.filter(function (t) { return t !== id; });
+          fn();
+        }, delay);
+        timers.push(id);
+        return id;
+      }
+
+      function scheduleInterval(fn, delay) {
+        var id = window.setInterval(fn, delay);
+        intervals.push(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        var i;
+        for (i = 0; i < timers.length; i++) {
+          window.clearTimeout(timers[i]);
+        }
+        timers = [];
+        for (i = 0; i < intervals.length; i++) {
+          window.clearInterval(intervals[i]);
+        }
+        intervals = [];
+        if (caretPauseTimer !== null) {
+          window.clearTimeout(caretPauseTimer);
+          caretPauseTimer = null;
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Mouse Cursor Auto-Hide (2 seconds idle)
+         --------------------------------------------------------------- */
+      function resetCursorTimer() {
+        body.classList.remove("hide-cursor");
+        if (cursorHideTimer !== null) {
+          window.clearTimeout(cursorHideTimer);
+        }
+        cursorHideTimer = window.setTimeout(function () {
+          body.classList.add("hide-cursor");
+        }, 2000);
+      }
+
+      window.addEventListener("mousemove", resetCursorTimer, { passive: true });
+      window.addEventListener("mousedown", resetCursorTimer, { passive: true });
+      resetCursorTimer();
+
+      /* ---------------------------------------------------------------
+         Web Audio Synthesizer (offline, no external files)
+         --------------------------------------------------------------- */
+      var audioCtx = null;
+      var noiseBuffer = null;
+      var activeNodes = [];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+          buildNoiseBuffer();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function buildNoiseBuffer() {
+        if (!audioCtx) return;
+        var length = Math.floor(audioCtx.sampleRate * 0.04);
+        var buf = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        noiseBuffer = buf;
+      }
+
+      function trackNode(node) {
+        activeNodes.push(node);
+        if (typeof node.onended !== "undefined") {
+          var prev = node.onended;
+          node.onended = function () {
+            activeNodes = activeNodes.filter(function (n) { return n !== node; });
+            if (prev) prev();
+          };
+        }
+      }
+
+      function stopAllSounds() {
+        var list = activeNodes.slice();
+        activeNodes = [];
+        for (var i = 0; i < list.length; i++) {
+          try { list[i].stop(); } catch (_) {}
+          try { list[i].disconnect(); } catch (_) {}
+        }
+      }
+
+      // 1. Soft, slightly varied mechanical click for each character
+      function playKeyClick() {
+        var ctx = ensureAudio();
+        if (!ctx || !noiseBuffer) return;
+        var now = ctx.currentTime;
+        var pitchJitter = (Math.random() - 0.5) * 420;
+        var gainJitter = 0.075 + Math.random() * 0.035;
+
+        // Crisp switch transient (filtered noise burst)
+        var noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(2200 + pitchJitter, now);
+        filter.Q.setValueAtTime(2.6, now);
+
+        var nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.0001, now);
+        nGain.gain.linearRampToValueAtTime(gainJitter, now + 0.002);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.024);
+        trackNode(noise);
+
+        // Subtle keycap thock body
+        var osc = ctx.createOscillator();
+        osc.type = "triangle";
+        var baseFreq = 185 + (Math.random() - 0.5) * 32;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(92, now + 0.022);
+
+        var oGain = ctx.createGain();
+        oGain.gain.setValueAtTime(0.0001, now);
+        oGain.gain.linearRampToValueAtTime(0.055, now + 0.002);
+        oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+
+        osc.connect(oGain);
+        oGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.03);
+        trackNode(osc);
+      }
+
+      // 2. Clean two-note ding for the green tick
+      function playSuccessDing() {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var now = ctx.currentTime;
+        var notes = [
+          { freq: 783.99, offset: 0, dur: 0.34, gain: 0.14 },     // G5
+          { freq: 1046.50, offset: 0.095, dur: 0.48, gain: 0.15 } // C6
+        ];
+
+        for (var i = 0; i < notes.length; i++) {
+          var n = notes[i];
+          var osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(n.freq, now + n.offset);
+
+          var g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now + n.offset);
+          g.gain.linearRampToValueAtTime(n.gain, now + n.offset + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + n.offset + n.dur);
+
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + n.offset);
+          osc.stop(now + n.offset + n.dur + 0.02);
+          trackNode(osc);
+        }
+      }
+
+      // 3. Short pop for each autocorrect, louder each time (level 1, 2, 3)
+      function playAutocorrectPop(level) {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var now = ctx.currentTime;
+        var peaks = [0.16, 0.28, 0.44];
+        var starts = [240, 290, 340];
+        var ends = [540, 660, 820];
+        var idx = Math.max(0, Math.min(2, level - 1));
+
+        var osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(starts[idx], now);
+        osc.frequency.exponentialRampToValueAtTime(ends[idx], now + 0.055);
+
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peaks[idx], now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+        trackNode(osc);
+      }
+
+      // 4. Low flat buzz for the error dialog
+      function playErrorBuzz() {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var now = ctx.currentTime;
+        var freqs = [146, 149.5];
+
+        var filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(460, now);
+
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.18, now + 0.01);
+        g.gain.setValueAtTime(0.18, now + 0.21);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+        filter.connect(g);
+        g.connect(ctx.destination);
+
+        for (var i = 0; i < freqs.length; i++) {
+          var osc = ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freqs[i], now);
+          osc.connect(filter);
+          osc.start(now);
+          osc.stop(now + 0.27);
+          trackNode(osc);
+        }
+      }
+
+      // 5. Slow low warning beep, once per second on danger screen
+      function playWarningBeep() {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var now = ctx.currentTime;
+
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.2, now + 0.012);
+        g.gain.setValueAtTime(0.2, now + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        g.connect(ctx.destination);
+
+        var osc1 = ctx.createOscillator();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(215, now);
+        osc1.connect(g);
+        osc1.start(now);
+        osc1.stop(now + 0.3);
+        trackNode(osc1);
+
+        var osc2 = ctx.createOscillator();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(430, now);
+        var g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.22, now);
+        osc2.connect(g2);
+        g2.connect(g);
+        osc2.start(now);
+        osc2.stop(now + 0.3);
+        trackNode(osc2);
+      }
+
+      /* ---------------------------------------------------------------
+         Rendering Helpers
+         --------------------------------------------------------------- */
+      function setQuestion(mode) {
+        if (mode === "step1") {
+          questionText.textContent = "What do you want to be when you grow up?";
+        } else {
+          questionText.innerHTML = 'No, what do <span class="hl-yellow">YOU</span> want to be?';
+        }
+      }
+
+      function renderInputText() {
+        typedText.textContent = prefix + target.slice(0, typedIndex);
+      }
+
+      function showCaret() {
+        caret.classList.remove("hidden");
+      }
+
+      function hideCaret() {
+        caret.classList.add("hidden");
+        caret.classList.remove("solid");
+      }
+
+      function pulseCaretSolid() {
+        caret.classList.add("solid");
+        if (caretPauseTimer !== null) {
+          window.clearTimeout(caretPauseTimer);
+        }
+        caretPauseTimer = window.setTimeout(function () {
+          caret.classList.remove("solid");
+          caretPauseTimer = null;
+        }, 480);
+      }
+
+      function setColumnZoom(scale, transitionClass) {
+        column.classList.remove("zoom-transition", "zoom-reset");
+        if (transitionClass) {
+          column.classList.add(transitionClass);
+        }
+        column.style.transform = "scale(" + scale + ") translate3d(0, 0, 0)";
+      }
+
+      function hideSuggestionChip() {
+        suggestionChip.classList.remove("visible");
+        suggestionChip.classList.add("hidden");
+      }
+
+      function showSuggestionChip() {
+        suggestionChip.classList.remove("hidden");
+        void suggestionChip.offsetWidth; // trigger reflow for clean transition
+        suggestionChip.classList.add("visible");
+      }
+
+      function hideSuccessRow() {
+        successRow.classList.remove("visible", "draw");
+        successRow.classList.add("hidden");
+      }
+
+      function showSuccessRow() {
+        successRow.classList.remove("hidden", "visible", "draw");
+        void successRow.offsetWidth; // reset stroke-dashoffset for clean draw on every take
+        successRow.classList.add("visible", "draw");
+      }
+
+      function pad2(num) {
+        return num < 10 ? "0" + num : String(num);
+      }
+
+      function formatCountdown(totalSec) {
+        var safe = Math.max(0, totalSec);
+        var days = Math.floor(safe / 86400);
+        var rem = safe % 86400;
+        var hours = Math.floor(rem / 3600);
+        rem = rem % 3600;
+        var minutes = Math.floor(rem / 60);
+        var seconds = rem % 60;
+        var unit = days === 1 ? "day" : "days";
+        return days + " " + unit + " " + pad2(hours) + ":" + pad2(minutes) + ":" + pad2(seconds);
+      }
+
+      /* ---------------------------------------------------------------
+         Sequence Steps
+         --------------------------------------------------------------- */
+      function resetToStep1() {
+        clearAllTimers();
+        stopAllSounds();
+
+        body.classList.remove("danger-mode");
+        column.classList.remove("shake");
+        setColumnZoom(1, "");
+
+        dangerView.classList.remove("active");
+        formView.classList.remove("hidden");
+        errorDialog.classList.remove("open");
+
+        hideSuggestionChip();
+        hideSuccessRow();
+        inputWrap.classList.remove("success");
+        inputWrap.classList.add("active");
+        terminalBody.innerHTML = "";
+        remainingSeconds = INITIAL_SECONDS;
+        countdownText.textContent = formatCountdown(remainingSeconds);
+
+        setQuestion("step1");
+        phase = "step1_typing";
+        prefix = "";
+        target = "engineer";
+        typedIndex = 0;
+        renderInputText();
+        showCaret();
+        enterBlockedUntil = performance.now() + ENTER_LOCK_MS;
+      }
+
+      function triggerStep2Success() {
+        phase = "step2_success";
+        hideCaret();
+        inputWrap.classList.remove("active");
+        inputWrap.classList.add("success");
+        showSuccessRow();
+        playSuccessDing();
+
+        scheduleTimeout(function () {
+          enterStep3And4a();
+        }, 1500);
+      }
+
+      function enterStep3And4a() {
+        hideSuccessRow();
+        inputWrap.classList.remove("success");
+        inputWrap.classList.add("active");
+        setQuestion("step3");
+
+        prefix = "";
+        target = "crea";
+        typedIndex = 0;
+        renderInputText();
+        showCaret();
+        phase = "step4a_typing";
+        enterBlockedUntil = performance.now() + ENTER_LOCK_MS;
+      }
+
+      function runStep4aAutocorrect() {
+        phase = "step4a_wait";
+        // After 300ms show suggestion chip "engineer"
+        scheduleTimeout(function () {
+          showSuggestionChip();
+          // After 500ms replace "crea" with "engineer"
+          scheduleTimeout(function () {
+            hideSuggestionChip();
+            prefix = "engineer";
+            target = "";
+            typedIndex = 0;
+            renderInputText();
+            playAutocorrectPop(1);
+
+            // Prepare Step 4b
+            prefix = "engineer ";
+            target = "cre";
+            typedIndex = 0;
+            phase = "step4b_typing";
+          }, 500);
+        }, 300);
+      }
+
+      function runStep4bAutocorrect() {
+        phase = "step4b_wait";
+        // Replace faster than 4a
+        scheduleTimeout(function () {
+          prefix = "engineer engineer";
+          target = "";
+          typedIndex = 0;
+          renderInputText();
+          playAutocorrectPop(2);
+
+          // Prepare Step 4c
+          prefix = "engineer engineer ";
+          target = "co";
+          typedIndex = 0;
+          phase = "step4c_typing";
+        }, 220);
+      }
+
+      function runStep4cAutocorrect() {
+        phase = "step4c_hold";
+        // Instant replacement filling two lines
+        prefix = "engineer engineer engineer engineer";
+        target = "";
+        typedIndex = 0;
+        renderInputText();
+        setColumnZoom(1.08, "zoom-transition");
+        playAutocorrectPop(3);
+
+        // Hold 1 second, then clear input and reset zoom
+        scheduleTimeout(function () {
+          prefix = "";
+          target = "content creator";
+          typedIndex = 0;
+          renderInputText();
+          setColumnZoom(1, "zoom-reset");
+          showCaret();
+          phase = "step5_typing";
+          enterBlockedUntil = performance.now() + ENTER_LOCK_MS;
+        }, 1000);
+      }
+
+      function openErrorDialog() {
+        phase = "step5_error";
+        hideCaret();
+        errorDialog.classList.add("open");
+        playErrorBuzz();
+      }
+
+      function closeErrorDialogToStep6() {
+        if (phase !== "step5_error") return;
+        errorDialog.classList.remove("open");
+
+        prefix = "";
+        target = "content creator";
+        typedIndex = 0;
+        renderInputText();
+        showCaret();
+        inputWrap.classList.add("active");
+        phase = "step6_typing";
+        enterBlockedUntil = performance.now() + ENTER_LOCK_MS;
+      }
+
+      function triggerStep7Danger() {
+        phase = "step7_silence";
+        hideCaret();
+        stopAllSounds();
+
+        // 400ms of complete silence and stillness
+        scheduleTimeout(function () {
+          phase = "step7_danger";
+          setColumnZoom(1, "");
+          body.classList.add("danger-mode");
+          formView.classList.add("hidden");
+          dangerView.classList.add("active");
+
+          // Single 200ms shake
+          column.classList.remove("shake");
+          void column.offsetWidth;
+          column.classList.add("shake");
+
+          // Live countdown starting at 60 days 00:00:00
+          remainingSeconds = INITIAL_SECONDS;
+          countdownText.textContent = formatCountdown(remainingSeconds);
+          playWarningBeep();
+
+          scheduleInterval(function () {
+            remainingSeconds = Math.max(0, remainingSeconds - 1);
+            countdownText.textContent = formatCountdown(remainingSeconds);
+            playWarningBeep();
+          }, 1000);
+
+          // Print terminal lines one at a time, 220ms apart
+          terminalBody.innerHTML = "";
+          TERMINAL_LINES.forEach(function (line, idx) {
+            scheduleTimeout(function () {
+              var div = document.createElement("div");
+              div.className = "terminal-line";
+              div.textContent = line;
+              terminalBody.appendChild(div);
+            }, 220 * (idx + 1));
+          });
+
+          // End with a blinking block cursor
+          scheduleTimeout(function () {
+            var cursorLine = document.createElement("div");
+            cursorLine.className = "terminal-line";
+            var block = document.createElement("span");
+            block.className = "block-cursor";
+            cursorLine.appendChild(block);
+            terminalBody.appendChild(cursorLine);
+          }, 220 * (TERMINAL_LINES.length + 1));
+        }, 400);
+      }
+
+      /* ---------------------------------------------------------------
+         Input Handlers
+         --------------------------------------------------------------- */
+      btnOk.addEventListener("click", closeErrorDialogToStep6);
+      btnAlsoOk.addEventListener("click", closeErrorDialogToStep6);
+
+      window.addEventListener("keydown", function (e) {
+        // Initialize Web Audio on very first key press
+        ensureAudio();
+
+        // Instant reset with backtick (`)
+        if ((e.key === "`" || e.code === "Backquote") && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          resetToStep1();
+          return;
+        }
+
+        // Ignore held-down key repeats
+        if (e.repeat) {
+          e.preventDefault();
+          return;
+        }
+
+        // Ignore Backspace explicitly
+        if (e.key === "Backspace") {
+          e.preventDefault();
+          return;
+        }
+
+        // Enter handling (only when scripted word is complete AND outside 800ms lockout)
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (performance.now() < enterBlockedUntil) {
+            return;
+          }
+          if (phase === "step1_typing" && typedIndex === target.length) {
+            triggerStep2Success();
+          } else if (phase === "step5_typing" && typedIndex === target.length) {
+            openErrorDialog();
+          } else if (phase === "step6_typing" && typedIndex === target.length) {
+            triggerStep7Danger();
+          }
+          return;
+        }
+
+        // Check printable character (single char, no command modifiers)
+        var isPrintable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+        if (!isPrintable) {
+          return;
+        }
+
+        e.preventDefault();
+
+        // Only accept typing during active typing phases
+        var isTypingPhase =
+          phase === "step1_typing" ||
+          phase === "step4a_typing" ||
+          phase === "step4b_typing" ||
+          phase === "step4c_typing" ||
+          phase === "step5_typing" ||
+          phase === "step6_typing";
+
+        if (!isTypingPhase || typedIndex >= target.length) {
+          return;
+        }
+
+        // Reveal next scripted character regardless of which key was pressed
+        typedIndex += 1;
+        renderInputText();
+        pulseCaretSolid();
+        playKeyClick();
+
+        // Start gradual zoom during Step 4b and Step 4c
+        if (phase === "step4b_typing" && typedIndex === 1) {
+          setColumnZoom(1.04, "zoom-transition");
+        } else if (phase === "step4c_typing" && typedIndex === 1) {
+          setColumnZoom(1.065, "zoom-transition");
+        }
+
+        // Trigger scripted autocorrect sequences on completion of 4a, 4b, 4c
+        if (typedIndex === target.length) {
+          if (phase === "step4a_typing") {
+            runStep4aAutocorrect();
+          } else if (phase === "step4b_typing") {
+            runStep4bAutocorrect();
+          } else if (phase === "step4c_typing") {
+            runStep4cAutocorrect();
+          }
+        }
+      });
+
+      // Boot cleanly at Step 1
+      resetToStep1();
+    })();
+  </script>
+</body>
+</html>
